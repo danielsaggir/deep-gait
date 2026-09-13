@@ -74,7 +74,13 @@ export type AnalysisResult = {
     samePersonProbability: number;
     cosineSimilarity: number;
     threshold: number;
-    verdict: "LIKELY_MATCH" | "LIKELY_DIFFERENT";
+    thresholds: {
+      strongMatch: number;
+      likelyMatch: number;
+      uncertain: number;
+      likelyDifferent: number;
+    };
+    verdict: "STRONG_MATCH" | "LIKELY_MATCH" | "UNCERTAIN" | "LIKELY_DIFFERENT" | "STRONG_DIFFERENT";
   };
   subjectA: SubjectPayload;
   subjectB: SubjectPayload;

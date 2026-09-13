@@ -19,6 +19,7 @@ import numpy as np
 
 from ml.constants import (
     CASIA_IMAGE_WIDTH,
+    CASIA_PERSON_HEIGHT,
     MIN_DETECTED_FRAMES,
     MIN_DETECTION_COVERAGE,
     NUM_JOINTS,
@@ -92,6 +93,25 @@ def _select_person(
     else:
         i = int(np.argmax(areas))
     return boxes[i], keypoints_xy[i], keypoints_conf[i]
+
+
+def scale_to_casia_person_height(skeleton: np.ndarray) -> np.ndarray:
+    """Map median person height to the CASIA-B walker height.
+
+    Frame-width scale alone leaves close-up phone clips huge and distant
+    walkers tiny. Position and velocity channels are not torso-normalised,
+    so that scale gap makes every similarly-framed clip look the same.
+    """
+    if skeleton.size == 0:
+        return skeleton
+    heights = skeleton[:, :, 1].max(axis=1) - skeleton[:, :, 1].min(axis=1)
+    valid = heights[heights > 1.0]
+    if valid.size == 0:
+        return skeleton
+    median_h = float(np.median(valid))
+    if median_h <= 1.0:
+        return skeleton
+    return (skeleton * (CASIA_PERSON_HEIGHT / median_h)).astype(np.float32)
 
 
 def extract_pose_from_video(
@@ -221,7 +241,7 @@ def extract_pose_from_video(
             subject=subject,
         )
 
-    skeleton = np.stack(detected_xy, axis=0).astype(np.float32)
+    skeleton = scale_to_casia_person_height(np.stack(detected_xy, axis=0).astype(np.float32))
     return PoseExtraction(
         skeleton=skeleton,
         pose_frames=pose_frames,

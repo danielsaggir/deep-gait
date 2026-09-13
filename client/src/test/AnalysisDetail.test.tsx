@@ -17,8 +17,14 @@ const analysis = {
   result: {
     samePersonProbability: 0.874,
     cosineSimilarity: 0.91,
-    threshold: 0.5,
-    verdict: "LIKELY_MATCH",
+    threshold: 0.7,
+    thresholds: {
+      strongMatch: 0.85,
+      likelyMatch: 0.7,
+      uncertain: 0.4,
+      likelyDifferent: 0.25,
+    },
+    verdict: "STRONG_MATCH",
   },
   subjectA: {
     poseQuality: { framesDetected: 90, framesUsed: 86, framesSampled: 96, coverage: 0.9 },

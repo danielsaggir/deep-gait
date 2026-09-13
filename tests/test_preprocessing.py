@@ -19,6 +19,7 @@ from ml.constants import (  # noqa: E402
     IN_CHANNELS,
     NUM_JOINTS,
     SEQUENCE_LENGTH,
+    verdict_from_probability,
 )
 from ml.model import SiameseGaitVerifier  # noqa: E402
 from ml.pose import _iou, _select_person  # noqa: E402
@@ -116,7 +117,12 @@ def test_forward_shapes_and_probability_range():
     assert z2.shape == (1, EMBEDDING_DIM)
     assert 0.0 <= float(prob) <= 1.0
     assert pytest.approx(1.0, abs=1e-5) == float(z1.norm(p=2))
-    assert DECISION_THRESHOLD == 0.5
+    assert DECISION_THRESHOLD == 0.7
+    assert verdict_from_probability(0.90) == "STRONG_MATCH"
+    assert verdict_from_probability(0.72) == "LIKELY_MATCH"
+    assert verdict_from_probability(0.51) == "UNCERTAIN"
+    assert verdict_from_probability(0.30) == "LIKELY_DIFFERENT"
+    assert verdict_from_probability(0.10) == "STRONG_DIFFERENT"
 
 
 def test_casia_pickle_roundtrip_if_present():
@@ -149,6 +155,48 @@ def test_person_selection_prefers_iou_then_largest():
     assert chosen is not None
     np.testing.assert_array_equal(chosen[0], boxes[1])
     assert _iou(boxes[0], boxes[1]) == 0.0
+
+
+def _walker_seq(*, shoulder: float, leg: float, cadence: float, seed: int) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    seq = np.zeros((80, 17, 2), dtype=np.float32)
+    for t in range(80):
+        phase = 2 * np.pi * cadence * t / 25.0
+        swing = 16 * np.sin(phase)
+        seq[t] = [
+            [160, 45],
+            [155, 40],
+            [165, 40],
+            [148, 42],
+            [172, 42],
+            [160 - shoulder, 80],
+            [160 + shoulder, 80],
+            [160 - shoulder - 8, 112],
+            [160 + shoulder + 8, 112],
+            [160 - shoulder - 4, 148],
+            [160 + shoulder + 4, 148],
+            [152, 140],
+            [168, 140],
+            [150, 140 + 0.5 * leg],
+            [170, 140 + 0.5 * leg],
+            [148 + swing, 140 + leg],
+            [172 - swing, 140 + leg],
+        ]
+        seq[t] += rng.normal(0, 0.35, seq[t].shape).astype(np.float32)
+    return seq
+
+
+def test_kinematic_score_separates_unlike_bodies():
+    from ml.preprocessing import kinematic_match_probability
+
+    same_a = preprocess_skeleton(_walker_seq(shoulder=22, leg=90, cadence=1.0, seed=1), is_training=False)
+    same_b = preprocess_skeleton(_walker_seq(shoulder=22, leg=90, cadence=1.0, seed=2), is_training=False)
+    other = preprocess_skeleton(_walker_seq(shoulder=38, leg=50, cadence=0.5, seed=9), is_training=False)
+    same = kinematic_match_probability(same_a, same_b)
+    diff = kinematic_match_probability(same_a, other)
+    assert same > 0.55
+    assert diff < 0.5
+    assert same > diff
 
 
 def test_angles_written_at_vertex_joints():

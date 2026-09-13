@@ -57,9 +57,15 @@ describe("Console", () => {
         analysis={
           {
             result: {
-              samePersonProbability: 0.874,
+              samePersonProbability: 0.74,
               cosineSimilarity: 0.91,
-              threshold: 0.5,
+              threshold: 0.7,
+              thresholds: {
+                strongMatch: 0.85,
+                likelyMatch: 0.7,
+                uncertain: 0.4,
+                likelyDifferent: 0.25,
+              },
               verdict: "LIKELY_MATCH",
             },
           } as unknown as AnalysisResult
@@ -70,7 +76,7 @@ describe("Console", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Likely the same person" })).toBeTruthy();
-    expect(screen.getByText(/above the 50% decision threshold/)).toBeTruthy();
+    expect(screen.getByText(/70% likely-match band/)).toBeTruthy();
   });
 
   it("explains a failure and offers a way out", async () => {

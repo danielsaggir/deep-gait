@@ -162,6 +162,74 @@ def temporal_features(x: torch.Tensor) -> dict[str, list[float]]:
     }
 
 
+def _series_corr(a: torch.Tensor, b: torch.Tensor) -> float:
+    a = a - a.mean()
+    b = b - b.mean()
+    denom = float(a.norm() * b.norm())
+    if denom < 1e-6:
+        return 0.0
+    return float((a * b).sum() / denom)
+
+
+def _joint_len(x: torch.Tensor, i: int, j: int) -> float:
+    d = torch.sqrt((x[0, :, i] - x[0, :, j]) ** 2 + (x[1, :, i] - x[1, :, j]) ** 2)
+    finite = d[torch.isfinite(d)]
+    if finite.numel() == 0:
+        return 0.0
+    return float(finite.mean())
+
+
+def _shape_vector(x: torch.Tensor) -> torch.Tensor:
+    return torch.tensor(
+        [
+            _joint_len(x, 5, 6),
+            _joint_len(x, 11, 12),
+            _joint_len(x, 11, 15),
+            _joint_len(x, 12, 16),
+            _joint_len(x, 5, 9),
+            _joint_len(x, 6, 10),
+        ],
+        dtype=torch.float32,
+    )
+
+
+def _step_period(series: torch.Tensor) -> float:
+    s = series - series.mean()
+    if float(s.norm()) < 1e-6:
+        return 0.0
+    best_lag, best = 0, -1.0
+    for lag in range(8, min(32, int(series.numel()) - 2)):
+        c = _series_corr(s[:-lag], s[lag:])
+        if c > best:
+            best, best_lag = c, lag
+    return float(best_lag)
+
+
+def kinematic_match_probability(x1: torch.Tensor, x2: torch.Tensor) -> float:
+    """Identity-ish score from body ratios + cadence, without the ST-GCN.
+
+    Used when the encoder maps unlike clips to the same embedding (phone /
+    front-view domain shift).
+    """
+    a, b = _shape_vector(x1), _shape_vector(x2)
+    rel = (a - b).abs() / torch.clamp((a + b) * 0.5, min=1e-3)
+    rel = rel[torch.isfinite(rel)]
+    shape_sim = float(torch.exp(-5.0 * rel.mean())) if rel.numel() else 0.4
+
+    mag1 = torch.sqrt(x1[4] ** 2 + x1[5] ** 2).mean(dim=1)
+    mag2 = torch.sqrt(x2[4] ** 2 + x2[5] ** 2).mean(dim=1)
+    p1, p2 = _step_period(mag1), _step_period(mag2)
+    if p1 <= 0 or p2 <= 0:
+        cadence_sim = 0.4
+    else:
+        cadence_sim = float(np.exp(-abs(p1 - p2) / 6.0))
+
+    e1, e2 = float(mag1.mean()), float(mag2.mean())
+    energy_sim = float(np.exp(-abs(e1 - e2) / max(0.25 * max(e1, e2), 1e-4)))
+
+    return float(np.clip(0.4 * shape_sim + 0.4 * cadence_sim + 0.2 * energy_sim, 0.0, 1.0))
+
+
 def feature_composition(x: torch.Tensor) -> dict[str, float]:
     return {
         "position": float(x[:2].abs().mean().item()),

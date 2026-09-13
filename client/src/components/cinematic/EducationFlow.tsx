@@ -179,10 +179,10 @@ function buildSteps(a: AnalysisResult): Step[] {
 
   steps.push({
     title: "From similarity to probability",
-    body: "That combined comparison goes through a small classifier which emits a single number, squashed into a probability. The curve is steep near the threshold: small shifts in similarity swing the answer there, which is exactly why borderline results deserve less confidence than the percentage suggests.",
+    body: "That combined comparison goes through a small classifier which emits a single number, squashed into a probability. Four bands sit on that scale: strongly different below 25%, likely different to 40%, too close to call to 70%, likely match to 85%, and a strong match above that. The curve is steep in the middle, which is why borderline results stay uncertain.",
     figures: [
       ["Match probability", pct(a.result.samePersonProbability)],
-      ["Threshold", pct(a.result.threshold)],
+      ["Likely-match band", pct(a.result.threshold)],
     ],
     diagram: (
       <DecisionCurve
@@ -195,10 +195,10 @@ function buildSteps(a: AnalysisResult): Step[] {
 
   steps.push({
     title: "Making the call",
-    body: "Above the threshold the system reports a likely match. Tested on twelve people it had never seen, it was right 86.9% of the time when the clips showed different people and 83.3% when they showed the same one. Camera angle, footwear and carried load all move the number, so treat one comparison as evidence, never as proof.",
+    body: "Only scores at or above 70% are called a likely match, and 85% a strong one. Tested on twelve people it had never seen, it was right 86.9% of the time when the clips showed different people and 83.3% when they showed the same one. Camera angle, footwear and carried load all move the number, so treat one comparison as evidence, never as proof.",
     figures: [
       ["Match probability", pct(a.result.samePersonProbability)],
-      ["Verdict", a.result.verdict.replace("_", " ").toLowerCase()],
+      ["Verdict", a.result.verdict.replace(/_/g, " ").toLowerCase()],
     ],
     diagram: (
       <DecisionDiagram

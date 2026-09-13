@@ -1,4 +1,16 @@
-export type Verdict = "LIKELY_MATCH" | "LIKELY_DIFFERENT";
+export type Verdict =
+  | "STRONG_MATCH"
+  | "LIKELY_MATCH"
+  | "UNCERTAIN"
+  | "LIKELY_DIFFERENT"
+  | "STRONG_DIFFERENT";
+
+export type DecisionThresholds = {
+  strongMatch: number;
+  likelyMatch: number;
+  uncertain: number;
+  likelyDifferent: number;
+};
 
 export type PoseJoint = {
   x: number;
@@ -17,6 +29,7 @@ export type AnalysisSuccess = {
     samePersonProbability: number;
     cosineSimilarity: number;
     threshold: number;
+    thresholds: DecisionThresholds;
     verdict: Verdict;
   };
   subjectA: Record<string, unknown>;

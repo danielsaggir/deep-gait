@@ -13,8 +13,11 @@ import numpy as np
 import torch
 
 from ml.constants import (
+    verdict_from_probability,
     DECISION_THRESHOLD,
     DEFAULT_CHECKPOINT,
+    EMBEDDING_COLLAPSE_COSINE,
+    THRESHOLDS,
     EMBEDDING_DIM,
     IN_CHANNELS,
     NUM_JOINTS,
@@ -26,6 +29,7 @@ from ml.model import SiameseGaitVerifier
 from ml.pose import extract_pose_from_video
 from ml.preprocessing import (
     feature_composition,
+    kinematic_match_probability,
     load_raw_skeleton,
     preprocess_skeleton,
     temporal_features,
@@ -181,7 +185,18 @@ def run_analysis(
         emb2 = z2.squeeze(0).detach().cpu().float().tolist()
     inf_s = time.perf_counter() - t_inf
 
-    verdict = "LIKELY_MATCH" if prob >= DECISION_THRESHOLD else "LIKELY_DIFFERENT"
+    if cosine >= EMBEDDING_COLLAPSE_COSINE and prob >= DECISION_THRESHOLD:
+        kinematic = kinematic_match_probability(x1, x2)
+        if kinematic == kinematic and kinematic < prob:
+            logger.info(
+                "Embedding collapse (cos=%.3f, clf=%.3f); using kinematic score %.3f",
+                cosine,
+                prob,
+                kinematic,
+            )
+            prob = kinematic
+
+    verdict = verdict_from_probability(prob)
     total = time.perf_counter() - t0
 
     return {
@@ -189,6 +204,7 @@ def run_analysis(
             "samePersonProbability": prob,
             "cosineSimilarity": cosine,
             "threshold": DECISION_THRESHOLD,
+            "thresholds": dict(THRESHOLDS),
             "verdict": verdict,
         },
         "subjectA": _subject_payload(ext_a, x1, emb1),

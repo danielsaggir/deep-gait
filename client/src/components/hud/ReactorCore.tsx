@@ -1,21 +1,31 @@
 import { TickRing } from "./TickRing";
 
-type State = "idle" | "analyzing" | "match" | "different" | "error";
+type State = "idle" | "analyzing" | "match" | "uncertain" | "different" | "error";
+
+type Thresholds = {
+  strongMatch: number;
+  likelyMatch: number;
+  uncertain: number;
+  likelyDifferent: number;
+};
 
 type Props = {
   state: State;
   /** Real classifier probability in [0,1]. Null until the model returns. */
   probability: number | null;
   threshold: number;
+  thresholds?: Thresholds;
 };
 
 const ARC_RADIUS = 70;
 const ARC_CIRCUMFERENCE = 2 * Math.PI * ARC_RADIUS;
 
-export function ReactorCore({ state, probability, threshold }: Props) {
+export function ReactorCore({ state, probability, threshold, thresholds }: Props) {
   const shown = probability ?? 0;
   const dashOffset = ARC_CIRCUMFERENCE * (1 - shown);
-  const thresholdAngle = threshold * 360;
+  const marks = thresholds
+    ? [thresholds.likelyDifferent, thresholds.uncertain, thresholds.likelyMatch, thresholds.strongMatch]
+    : [threshold];
 
   return (
     <div className={`reactor reactor-${state}`}>
@@ -49,14 +59,18 @@ export function ReactorCore({ state, probability, threshold }: Props) {
           strokeDashoffset={dashOffset}
           transform="rotate(-90 100 100)"
         />
-        <line
-          x1="100"
-          y1={100 - ARC_RADIUS - 7}
-          x2="100"
-          y2={100 - ARC_RADIUS + 7}
-          className="threshold-mark"
-          transform={`rotate(${thresholdAngle} 100 100)`}
-        />
+        {marks.map((value) => (
+          <line
+            key={value}
+            x1="100"
+            y1={100 - ARC_RADIUS - (value === threshold ? 8 : 5)}
+            x2="100"
+            y2={100 - ARC_RADIUS + (value === threshold ? 8 : 5)}
+            className="threshold-mark"
+            opacity={value === threshold ? 1 : 0.45}
+            transform={`rotate(${value * 360} 100 100)`}
+          />
+        ))}
 
         <circle cx="100" cy="100" r="58" className="ring hairline" />
         <g className="spokes">
@@ -89,7 +103,7 @@ export function ReactorCore({ state, probability, threshold }: Props) {
           <>
             <span className="readout-label">Match probability</span>
             <span className="readout-value">{(shown * 100).toFixed(1)}%</span>
-            <span className="readout-sub">Threshold {(threshold * 100).toFixed(0)}%</span>
+            <span className="readout-sub">Likely match ≥ {(threshold * 100).toFixed(0)}%</span>
           </>
         )}
       </div>

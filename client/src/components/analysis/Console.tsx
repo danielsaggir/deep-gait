@@ -1,5 +1,6 @@
 import { ReactorCore } from "../hud/ReactorCore";
 import type { AnalysisResult, ApiError, Phase, SubjectSlot } from "../../types/analysis";
+import { DEFAULT_THRESHOLDS, verdictInfo } from "../../utils/verdict";
 import { StageRail } from "./StageRail";
 
 type Props = {
@@ -41,23 +42,18 @@ export function Console({
   const ready = phase === "READY_TO_ANALYZE";
   const loaded = [subjectA.file, subjectB.file].filter(Boolean).length;
 
+  const info = isResult ? verdictInfo(analysis.result.verdict) : null;
+  const likelyMatch = analysis?.result.thresholds?.likelyMatch ?? analysis?.result.threshold ?? DEFAULT_THRESHOLDS.likelyMatch;
+
   const reactorState = analyzing
     ? "analyzing"
     : isError
       ? "error"
-      : isResult
-        ? analysis.result.verdict === "LIKELY_MATCH"
-          ? "match"
-          : "different"
+      : isResult && info
+        ? info.reactor
         : "idle";
 
-  const tone = isResult
-    ? analysis.result.verdict === "LIKELY_MATCH"
-      ? "is-match"
-      : "is-diff"
-    : isError
-      ? "is-error"
-      : "";
+  const tone = isResult && info ? info.tone : isError ? "is-error" : "";
 
   // One short sentence per phase. Making the whole console a live region meant
   // every stage tick and the keyed remount of the body were re-announced, which
@@ -65,12 +61,8 @@ export function Console({
   // to the role="alert" below so they are not read out twice.
   const status = analyzing
     ? "Comparing gait."
-    : isResult
-      ? `${
-          analysis.result.verdict === "LIKELY_MATCH"
-            ? "Likely the same person"
-            : "Likely different people"
-        }. Match probability ${(analysis.result.samePersonProbability * 100).toFixed(1)} percent.`
+    : isResult && info
+      ? `${info.headline}. Match probability ${(analysis.result.samePersonProbability * 100).toFixed(1)} percent.`
       : ready
         ? "Both clips loaded. Ready to compare."
         : "";
@@ -85,23 +77,17 @@ export function Console({
         <ReactorCore
           state={reactorState}
           probability={isResult ? analysis.result.samePersonProbability : null}
-          threshold={analysis?.result.threshold ?? 0.5}
+          threshold={likelyMatch}
+          thresholds={analysis?.result.thresholds}
         />
       </div>
 
       <div className="console-body" key={phase}>
         {isResult ? (
           <>
-            <h2>
-              {analysis.result.verdict === "LIKELY_MATCH"
-                ? "Likely the same person"
-                : "Likely different people"}
-            </h2>
+            <h2>{info?.headline}</h2>
             <p>
-              The verifier puts the probability that both clips show the same walker at{" "}
-              <strong>{(analysis.result.samePersonProbability * 100).toFixed(1)}%</strong>,{" "}
-              {analysis.result.verdict === "LIKELY_MATCH" ? "above" : "below"} the{" "}
-              {(analysis.result.threshold * 100).toFixed(0)}% decision threshold. On subjects it had
+              {info?.summary(analysis.result.samePersonProbability, likelyMatch)} On subjects it had
               never seen during training the model was right about 85% of the time, so read this as
               evidence rather than an identification.
             </p>

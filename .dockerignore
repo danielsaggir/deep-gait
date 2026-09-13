@@ -21,16 +21,15 @@ htmlcov
 
 .DS_Store
 artifacts
-data/raw/*.tar
-data/processed/casia_b_hrnet/
+data
+reference
+tests
+client/src/test
+server/tests
 models/*.pth
 runs/
 *.pt
 !server/ml/weights/yolo11n-pose.pt
-
-reference/*.mp4
-reference/*.pdf
-reference/*.png
 
 .env
 server/.env

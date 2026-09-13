@@ -1,0 +1,29 @@
+services:
+  deepgait:
+    build: .
+    image: deepgait:latest
+    container_name: deepgait
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3001"
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      PYTHON_BIN: /app/.venv/bin/python
+      CHECKPOINT_PATH: server/ml/weights/best_gait_verifier.pth
+      MAX_UPLOAD_MB: "80"
+      ANALYSIS_TIMEOUT_MS: "180000"
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 40s

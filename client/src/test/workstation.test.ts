@@ -36,7 +36,13 @@ describe("workstation state", () => {
         result: {
           samePersonProbability: 0.87,
           cosineSimilarity: 0.9,
-          threshold: 0.5,
+          threshold: 0.7,
+          thresholds: {
+            strongMatch: 0.85,
+            likelyMatch: 0.7,
+            uncertain: 0.4,
+            likelyDifferent: 0.25,
+          },
           verdict: "LIKELY_MATCH",
         },
         subjectA: {} as never,

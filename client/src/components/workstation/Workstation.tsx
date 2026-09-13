@@ -79,7 +79,15 @@ export function Workstation() {
       await new Promise((r) => setTimeout(r, 800));
       audio.analyzeEnd();
       dispatch({ type: "ANALYSIS_SUCCESS", analysis: result });
-      play(() => (result.result.verdict === "LIKELY_MATCH" ? audio.success() : audio.different()));
+      play(() => {
+        if (result.result.verdict === "STRONG_MATCH" || result.result.verdict === "LIKELY_MATCH") {
+          audio.success();
+        } else if (result.result.verdict === "UNCERTAIN") {
+          audio.stageAdvance();
+        } else {
+          audio.different();
+        }
+      });
     } catch (err) {
       const error =
         err && typeof err === "object" && "code" in err

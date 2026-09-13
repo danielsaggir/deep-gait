@@ -32,9 +32,9 @@ function metricsFor(analysis: AnalysisResult): Metric[] {
       note: "Angle between the two signatures, −1 to 1",
     },
     {
-      label: "Decision threshold",
-      value: analysis.result.threshold.toFixed(3),
-      note: "Above this the pair is called a match",
+      label: "Decision bands",
+      value: `${(analysis.result.thresholds?.strongMatch ?? 0.85).toFixed(2)} / ${(analysis.result.thresholds?.likelyMatch ?? analysis.result.threshold).toFixed(2)} / ${(analysis.result.thresholds?.uncertain ?? 0.4).toFixed(2)} / ${(analysis.result.thresholds?.likelyDifferent ?? 0.25).toFixed(2)}`,
+      note: "Strong match / likely match / uncertain / likely different",
     },
     {
       label: "Pose coverage",

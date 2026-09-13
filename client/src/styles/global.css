@@ -281,6 +281,11 @@ button {
   box-shadow: var(--shadow-panel), 0 0 80px rgba(255, 125, 110, 0.09);
 }
 
+.console.is-uncertain {
+  border-color: var(--warn-soft);
+  box-shadow: var(--shadow-panel), 0 0 80px rgba(255, 200, 97, 0.09);
+}
+
 .console.is-error {
   border-color: var(--bad-soft);
 }
@@ -346,6 +351,10 @@ button {
 
 .console.is-diff .console-body h2 {
   color: var(--mismatch);
+}
+
+.console.is-uncertain .console-body h2 {
+  color: var(--warn);
 }
 
 .console.is-error .console-body h2 {
@@ -1062,6 +1071,10 @@ button {
 
 .reactor-different {
   color: var(--mismatch);
+}
+
+.reactor-uncertain {
+  color: var(--warn);
 }
 
 .reactor-error {

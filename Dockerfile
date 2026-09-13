@@ -50,6 +50,9 @@ RUN test -f /app/server/ml/weights/yolo11n-pose.pt \
 
 ENV PYTHON_BIN=/app/.venv/bin/python
 ENV NODE_ENV=production
+ENV PORT=3001
+ENV OMP_NUM_THREADS=2
+ENV MKL_NUM_THREADS=2
 
 EXPOSE 3001
 
