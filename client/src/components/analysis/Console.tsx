@@ -44,6 +44,7 @@ export function Console({
 
   const info = isResult ? verdictInfo(analysis.result.verdict) : null;
   const likelyMatch = analysis?.result.thresholds?.likelyMatch ?? analysis?.result.threshold ?? DEFAULT_THRESHOLDS.likelyMatch;
+  const thresholds = { ...DEFAULT_THRESHOLDS, ...analysis?.result.thresholds, likelyMatch };
 
   const reactorState = analyzing
     ? "analyzing"
@@ -87,7 +88,7 @@ export function Console({
           <>
             <h2>{info?.headline}</h2>
             <p>
-              {info?.summary(analysis.result.samePersonProbability, likelyMatch)} On subjects it had
+              {info?.summary(analysis.result.samePersonProbability, thresholds)} On subjects it had
               never seen during training the model was right about 85% of the time, so read this as
               evidence rather than an identification.
             </p>
