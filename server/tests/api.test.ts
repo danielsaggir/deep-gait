@@ -50,6 +50,15 @@ describe("API", () => {
     expect(res.body.error.code).toBe("MISSING_VIDEO");
   });
 
+  it("POST /api/analysis rejects an unexpected upload field as a client error", async () => {
+    const res = await request(app)
+      .post("/api/analysis")
+      .attach("videoC", Buffer.from("fake"), { filename: "c.mp4", contentType: "video/mp4" });
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("LIMIT_UNEXPECTED_FILE");
+    expect(runAnalysis).not.toHaveBeenCalled();
+  });
+
   it("POST /api/analysis accepts two videos when ML succeeds", async () => {
     runAnalysis.mockResolvedValue({
       result: {

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import multer from "multer";
 import { MlProcessError } from "../services/mlService.js";
 import { removeDir } from "../services/tempFiles.js";
 
@@ -27,6 +28,14 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   if (message.includes("File too large")) {
     res.status(400).json({
       error: { code: "FILE_TOO_LARGE", message: "Video exceeds the upload size limit." },
+    });
+    return;
+  }
+  // Other upload rejections (unexpected field, too many files, ...) are the
+  // client's fault, not a server error.
+  if (err instanceof multer.MulterError) {
+    res.status(400).json({
+      error: { code: err.code, message: "The upload was rejected." },
     });
     return;
   }
