@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Request } from "express";
 import multer from "multer";
 import path from "node:path";
@@ -14,6 +15,14 @@ const ALLOWED = new Set([
 
 type RequestWithTemp = Request & { tempDir?: string };
 
+// Subject A and B can arrive with the same original name (e.g. both
+// "video.mp4"); a timestamp alone can collide within the same millisecond
+// and let one upload overwrite the other in the shared temp directory.
+export function storedFilename(originalname: string): string {
+  const safe = originalname.replace(/[^a-zA-Z0-9._-]/g, "_");
+  return `${Date.now()}-${randomUUID().slice(0, 8)}-${safe}`;
+}
+
 export const uploadPair = multer({
   storage: multer.diskStorage({
     destination: (req, _file, cb) => {
@@ -25,8 +34,7 @@ export const uploadPair = multer({
       cb(null, dir);
     },
     filename: (_req, file, cb) => {
-      const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, "_");
-      cb(null, `${Date.now()}-${safe}`);
+      cb(null, storedFilename(file.originalname));
     },
   }),
   limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024, files: 2 },
